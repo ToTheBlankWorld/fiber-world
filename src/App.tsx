@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { WaveController } from 'distortion-waves';
 import { CableInspector } from './components/CableInspector';
 import { CameraControls } from './components/CameraControls';
 import { DestinationCallout } from './components/DestinationCallout';
@@ -188,11 +189,33 @@ export const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataset]);
 
-  // Fade out loading screen once ready
+  // Fade out loading screen once ready, and prewarm distortion-waves shaders + CSS cache on idle
   useEffect(() => {
     if (!loading && firstFrameReady) {
       const id = window.setTimeout(() => setLoaderGone(true), 420);
-      return () => window.clearTimeout(id);
+      const warmId = window.setTimeout(() => {
+        if (prefersReducedMotion()) return;
+        const root = document.createElement('div');
+        const content = document.createElement('div');
+        root.style.cssText =
+          'position:fixed;left:-9999px;top:0;width:32px;height:32px;pointer-events:none;background:#0F1116;opacity:0;';
+        content.textContent = '.';
+        root.appendChild(content);
+        document.body.appendChild(root);
+        const ctrl = new WaveController(root, content);
+        ctrl.update({ type: 'horizontal', palette: 'colorful', prewarm: false });
+        ctrl
+          .prepare()
+          .catch(() => {})
+          .finally(() => {
+            ctrl.destroy();
+            root.remove();
+          });
+      }, 650);
+      return () => {
+        window.clearTimeout(id);
+        window.clearTimeout(warmId);
+      };
     }
   }, [loading, firstFrameReady]);
 

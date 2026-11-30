@@ -999,6 +999,10 @@
     transform: translateX(48px) scale(0.97);
     filter: blur(12px);
   }
+  32% {
+    opacity: 0.92;
+    filter: blur(2.5px);
+  }
   100% {
     opacity: 1;
     transform: translateX(0) scale(1);

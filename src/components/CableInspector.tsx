@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DistortionWave, type DistortionWaveHandle } from 'distortion-waves';
 import { prefersReducedMotion } from '../lib/animation';
 import { formatInt, formatMs } from '../lib/format';
@@ -82,35 +82,28 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
 
   const targetCable = selectedCableId ? dataset?.cableById.get(selectedCableId) ?? null : null;
   const [renderedCable, setRenderedCable] = useState<Cable | null>(targetCable);
-  const [openSessionKey, setOpenSessionKey] = useState(0);
   const [isClosing, setIsClosing] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const waveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPlayedWaveSeqRef = useRef<number>(0);
-  const wasOpenRef = useRef<boolean>(Boolean(targetCable));
 
   useEffect(() => {
     setDetailsOpen(false);
   }, [targetCable?.id]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
 
     if (targetCable) {
-      const openingFromClosed = !wasOpenRef.current;
-      wasOpenRef.current = true;
       setIsClosing(false);
       setRenderedCable(targetCable);
-      if (openingFromClosed) {
-        setOpenSessionKey((k) => k + 1);
-      }
       return;
     }
 
-    wasOpenRef.current = false;
     waveRef.current?.reset();
     if (prefersReducedMotion()) {
       setRenderedCable(null);
@@ -131,16 +124,20 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
     };
   }, [targetCable]);
 
-  // Launch Distortion Wave immediately (~2ms ahead of the simultaneous card open slide)
-  // ONLY when a cable path is clicked.
-  useLayoutEffect(() => {
+  // Launch Distortion Wave right as the info box opens (first/subsequent path clicks alike).
+  // A 2ms timeout inside useEffect cleanly skips React StrictMode's pass-1 remount cleanup.
+  useEffect(() => {
+    if (waveTimerRef.current) {
+      clearTimeout(waveTimerRef.current);
+      waveTimerRef.current = null;
+    }
     if (!targetCable || !renderedCable || cableWaveSeq === 0) return;
     if (cableWaveSeq === lastPlayedWaveSeqRef.current) return;
-    lastPlayedWaveSeqRef.current = cableWaveSeq;
 
-    if (prefersReducedMotion()) return;
-    const handle = waveRef.current;
-    if (!handle) return;
+    if (prefersReducedMotion()) {
+      lastPlayedWaveSeqRef.current = cableWaveSeq;
+      return;
+    }
 
     const anchor = anchorRef.current;
     const cardH = wrapperRef.current?.offsetHeight || 430;
@@ -149,10 +146,23 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
       Math.min(cardH - 48, anchor.visible ? anchor.y - 84 : 152),
     );
 
-    handle.play({
-      source: { x: -16, y: localY - 40, w: 28, h: 80 },
-      focus: { x: 0, y: localY },
-    });
+    waveTimerRef.current = setTimeout(() => {
+      waveTimerRef.current = null;
+      const handle = waveRef.current;
+      if (!handle) return;
+      lastPlayedWaveSeqRef.current = cableWaveSeq;
+      handle.play({
+        source: { x: -16, y: localY - 40, w: 28, h: 80 },
+        focus: { x: 0, y: localY },
+      });
+    }, 2);
+
+    return () => {
+      if (waveTimerRef.current) {
+        clearTimeout(waveTimerRef.current);
+        waveTimerRef.current = null;
+      }
+    };
   }, [targetCable, renderedCable, cableWaveSeq, anchorRef]);
 
   const cable = renderedCable;
@@ -385,7 +395,6 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
 
   const cardInner = (
     <div
-      key={openSessionKey}
       className={`cable-inspector__card ${isMobile ? 'cable-inspector--mobile' : ''} ${
         isClosing ? 'is-closing' : 'is-opening'
       }`}
