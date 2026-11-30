@@ -63,6 +63,7 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
 }) => {
   const dataset = useAtlasStore((s) => s.dataset);
   const selectedCableId = useAtlasStore((s) => s.selectedCableId);
+  const cableClickPos = useAtlasStore((s) => s.cableClickPos);
   const cableWaveSeq = useAtlasStore((s) => s.cableWaveSeq);
   const severedIds = useAtlasStore((s) => s.severedIds);
   const setSelectedCable = useAtlasStore((s) => s.setSelectedCable);
@@ -124,6 +125,32 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
     };
   }, [targetCable]);
 
+  const cable = renderedCable;
+  const isPinned = Boolean(targetCable);
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+
+  const boxPlacement = useMemo(() => {
+    const cardW = 340;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+    // Reserve 78px at the bottom so the card stays cleanly above centered CameraControls
+    const estH = Math.min(vh - 156, 522);
+    const pt = cableClickPos ?? (anchorRef.current.visible ? anchorRef.current : null);
+    const ax = pt ? pt.x : Math.round(vw * 0.56);
+    const ay = pt ? pt.y : Math.round(vh * 0.44);
+
+    const canPlaceRight = ax + 24 + cardW <= vw - 24;
+    const canPlaceLeft = ax - 24 - cardW >= 24;
+    const placedOnRight = canPlaceRight || !canPlaceLeft;
+    const rawLeft = placedOnRight ? ax + 24 : ax - cardW - 24;
+    const left = Math.round(Math.max(24, Math.min(vw - cardW - 24, rawLeft)));
+    const top = Math.round(Math.max(78, Math.min(vh - estH - 78, ay - estH * 0.36)));
+
+    return { left, top, ax, ay, placedOnRight, cardW };
+    // Recompute only when opening/switching a cable path so clicks inside the card keep it steady
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cable?.id, cableWaveSeq, cableClickPos, isMobile]);
+
   // Launch Distortion Wave right as the info box opens (first/subsequent path clicks alike).
   // A 2ms timeout inside useEffect cleanly skips React StrictMode's pass-1 remount cleanup.
   useEffect(() => {
@@ -139,12 +166,13 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
       return;
     }
 
-    const anchor = anchorRef.current;
     const cardH = wrapperRef.current?.offsetHeight || 430;
     const localY = Math.max(
       48,
-      Math.min(cardH - 48, anchor.visible ? anchor.y - 84 : 152),
+      Math.min(cardH - 48, boxPlacement.ay - boxPlacement.top),
     );
+    const srcX = boxPlacement.placedOnRight ? -16 : boxPlacement.cardW - 12;
+    const focusX = boxPlacement.placedOnRight ? 0 : boxPlacement.cardW;
 
     waveTimerRef.current = setTimeout(() => {
       waveTimerRef.current = null;
@@ -152,8 +180,8 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
       if (!handle) return;
       lastPlayedWaveSeqRef.current = cableWaveSeq;
       handle.play({
-        source: { x: -16, y: localY - 40, w: 28, h: 80 },
-        focus: { x: 0, y: localY },
+        source: { x: srcX, y: localY - 40, w: 28, h: 80 },
+        focus: { x: focusX, y: localY },
       });
     }, 2);
 
@@ -163,11 +191,7 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
         waveTimerRef.current = null;
       }
     };
-  }, [targetCable, renderedCable, cableWaveSeq, anchorRef]);
-
-  const cable = renderedCable;
-  const isPinned = Boolean(targetCable);
-  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+  }, [targetCable, renderedCable, cableWaveSeq, boxPlacement]);
 
   useEffect(() => {
     if (!isPinned) return;
@@ -193,11 +217,10 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
       const el = wrapperRef.current;
       if (!el || !cable) return;
 
-      const cardW = 340;
+      const cardW = boxPlacement.cardW;
       const cardH = el.offsetHeight || 430;
-      const vw = window.innerWidth;
-      const left = vw - cardW - 24;
-      const top = 84;
+      const left = boxPlacement.left;
+      const top = boxPlacement.top;
 
       const line = leaderLineRef.current;
       const dot = leaderDotRef.current;
@@ -209,7 +232,7 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
         dot.style.opacity = opacity;
         ring.style.opacity = opacity;
         if (showLeader) {
-          const targetX = left;
+          const targetX = anchor.x <= left + cardW * 0.5 ? left : left + cardW;
           const targetY = Math.max(top + 32, Math.min(top + cardH - 32, anchor.y));
           line.setAttribute('x1', String(Math.round(anchor.x)));
           line.setAttribute('y1', String(Math.round(anchor.y)));
@@ -225,7 +248,7 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
 
     updatePosition(anchorRef.current);
     return registerUpdater(updatePosition);
-  }, [anchorRef, registerUpdater, cable, isMobile, isClosing]);
+  }, [anchorRef, registerUpdater, cable, isMobile, isClosing, boxPlacement]);
 
   const miniMap = useMemo(() => {
     if (!cable || cable.polylines.length === 0) return null;
@@ -492,13 +515,13 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
             <div className="cable-inspector__tags-left">
               {cable.countries && cable.countries.length > 0 ? (
                 <>
-                  {cable.countries.slice(0, 5).map((cc) => (
+                  {cable.countries.slice(0, 4).map((cc) => (
                     <span key={cc} className="ui-code-chip">
                       {cc}
                     </span>
                   ))}
-                  {cable.countries.length > 5 && (
-                    <span className="ui-code-chip">+{cable.countries.length - 5}</span>
+                  {cable.countries.length > 4 && (
+                    <span className="ui-code-chip">+{cable.countries.length - 4}</span>
                   )}
                 </>
               ) : (
@@ -715,7 +738,11 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
           strokeWidth="1.5"
         />
       </svg>
-      <div ref={wrapperRef} className="cable-inspector">
+      <div
+        ref={wrapperRef}
+        className="cable-inspector"
+        style={{ transform: `translate3d(${boxPlacement.left}px, ${boxPlacement.top}px, 0)` }}
+      >
         {cardInner}
       </div>
     </>

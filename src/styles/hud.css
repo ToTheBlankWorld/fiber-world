@@ -965,11 +965,12 @@
 
 .cable-inspector {
   position: fixed;
-  top: 84px;
-  right: 24px;
+  top: 0;
+  left: 0;
   width: 340px;
   max-height: calc(100vh - 108px);
   z-index: var(--z-popover);
+  will-change: transform;
 }
 
 .cable-inspector__card {
@@ -1080,6 +1081,8 @@
 
 .cable-inspector__owner-btn {
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 

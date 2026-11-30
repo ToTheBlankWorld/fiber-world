@@ -22,7 +22,7 @@ export interface ScreenAnchor {
 
 export interface SceneCallbacks {
   onHoverCable: (cableId: string | null, clientX: number, clientY: number) => void;
-  onSelectCable: (cableId: string | null) => void;
+  onSelectCable: (cableId: string | null, clientX?: number, clientY?: number) => void;
   onHoverHub: (hubId: string | null, clientX: number, clientY: number) => void;
   onClickHub: (hubId: string) => void;
   onClickEmpty: () => void;
@@ -61,6 +61,7 @@ export class GlobeScene {
 
   private currentRoute: Route | null = null;
   private selectedCableId: string | null = null;
+  private selectedClickWorldPos: THREE.Vector3 | null = null;
   private hoveredCableId: string | null = null;
   private hoveredHubId: string | null = null;
 
@@ -312,6 +313,7 @@ export class GlobeScene {
   }
 
   frameCable(cable: Cable): void {
+    this.selectedClickWorldPos = null;
     this.cameraRig.frameCable(cable, this.isMobile, this.reducedMotion);
   }
 
@@ -332,6 +334,9 @@ export class GlobeScene {
     this.hoveredCableId = params.hoveredCableId;
 
     if (prevSelected !== params.selectedCableId) {
+      if (!params.selectedCableId) {
+        this.selectedClickWorldPos = null;
+      }
       const selCable = params.selectedCableId
         ? (this.dataset.cableById.get(params.selectedCableId) ?? null)
         : null;
@@ -462,10 +467,24 @@ export class GlobeScene {
       if (moved <= 5 && !this.isPointerDragging) {
         const hit = this.runPickAt(e.clientX, e.clientY);
         if (hit.hubId) {
+          this.selectedClickWorldPos = null;
           this.callbacks.onClickHub(hit.hubId);
         } else if (hit.cableId) {
-          this.callbacks.onSelectCable(hit.cableId);
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            this.pointerNdc.set(nx, ny);
+            this.raycaster.setFromCamera(this.pointerNdc, this.cameraRig.camera);
+            if (this.raycaster.ray.intersectSphere(this.unitSphere, this.rayHitVec)) {
+              this.selectedClickWorldPos = this.rayHitVec.clone();
+            } else {
+              this.selectedClickWorldPos = null;
+            }
+          }
+          this.callbacks.onSelectCable(hit.cableId, e.clientX, e.clientY);
         } else {
+          this.selectedClickWorldPos = null;
           this.callbacks.onClickEmpty();
         }
       }
@@ -727,9 +746,12 @@ export class GlobeScene {
     let cableAnchor: ScreenAnchor = { x: 0, y: 0, visible: false };
     const inspectId = this.selectedCableId ?? this.hoveredCableId;
     if (inspectId) {
-      const mid = this.cableLayer.cableMidpoints.get(inspectId);
-      if (mid) {
-        cableAnchor = this.projectWorldAnchor(mid, this.scratchCamDir);
+      const worldPt =
+        inspectId === this.selectedCableId && this.selectedClickWorldPos
+          ? this.selectedClickWorldPos
+          : this.cableLayer.cableMidpoints.get(inspectId);
+      if (worldPt) {
+        cableAnchor = this.projectWorldAnchor(worldPt, this.scratchCamDir);
       }
     }
 

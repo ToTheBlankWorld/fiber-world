@@ -30,6 +30,7 @@ interface AtlasState {
   lastFaultWave: FaultWaveEvent | null;
 
   selectedCableId: string | null;
+  cableClickPos: { x: number; y: number } | null;
   cableWaveSeq: number;
   hoveredCableId: string | null;
   hoveredHubId: string | null;
@@ -57,7 +58,7 @@ interface AtlasState {
   toggleScenario: (scenarioId: string) => void;
   restoreAll: () => void;
 
-  setSelectedCable: (cableId: string | null) => void;
+  setSelectedCable: (cableId: string | null, clickPos?: { x: number; y: number } | null) => void;
   setHoveredCable: (cableId: string | null) => void;
   setHoveredHub: (hubId: string | null) => void;
   setHoveredScenario: (scenarioId: string | null) => void;
@@ -122,6 +123,7 @@ export const useAtlasStore = create<AtlasState>((set, get) => ({
   lastFaultWave: null,
 
   selectedCableId: null,
+  cableClickPos: null,
   cableWaveSeq: 0,
   hoveredCableId: null,
   hoveredHubId: null,
@@ -302,9 +304,10 @@ export const useAtlasStore = create<AtlasState>((set, get) => ({
     });
   },
 
-  setSelectedCable: (cableId) =>
+  setSelectedCable: (cableId, clickPos = null) =>
     set((s) => ({
       selectedCableId: cableId,
+      cableClickPos: cableId ? (clickPos ?? null) : null,
       cableWaveSeq: cableId ? s.cableWaveSeq + 1 : s.cableWaveSeq,
     })),
   setHoveredCable: (cableId) => set({ hoveredCableId: cableId }),

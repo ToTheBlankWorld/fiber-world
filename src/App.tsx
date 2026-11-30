@@ -123,10 +123,12 @@ export const App: React.FC = () => {
         currentRoute,
         {
           onHoverCable: (cableId, cx, cy) => {
-            setHoverPillCableId(cableId);
+            const selId = useAtlasStore.getState().selectedCableId;
+            const visibleId = cableId && cableId !== selId ? cableId : null;
+            setHoverPillCableId(visibleId);
             setHoveredCable(cableId);
             if (hoverPillRef.current) {
-              if (cableId) {
+              if (visibleId) {
                 const left = Math.max(16, Math.min(window.innerWidth - 280, cx + 14));
                 const top = Math.max(16, Math.min(window.innerHeight - 44, cy - 38));
                 hoverPillRef.current.style.opacity = '1';
@@ -136,9 +138,11 @@ export const App: React.FC = () => {
               }
             }
           },
-          onSelectCable: (cableId) => {
+          onSelectCable: (cableId, cx, cy) => {
             setPickerOpen(null);
-            setSelectedCable(cableId);
+            setHoverPillCableId(null);
+            if (hoverPillRef.current) hoverPillRef.current.style.opacity = '0';
+            setSelectedCable(cableId, cx != null && cy != null ? { x: cx, y: cy } : null);
           },
           onHoverHub: (hubId) => {
             setHoveredHub(hubId);
