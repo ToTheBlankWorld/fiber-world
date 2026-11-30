@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DistortionWave, type DistortionWaveHandle } from 'distortion-waves';
-import { prefersReducedMotion } from '../lib/animation';
+import { CARD_OPEN_WAVE_STYLE, prefersReducedMotion } from '../lib/animation';
 import { formatInt, formatMs } from '../lib/format';
 import { computeCableOneWayMs, smoothPolylineCatmullRom, unwrapPolylineLongitudes } from '../lib/geo';
 import { getCachedCoastlines, getCachedLandPolys } from '../lib/loader';
@@ -35,27 +35,6 @@ function ordinalSuffix(n: number): string {
       return `${n}th`;
   }
 }
-
-const INSPECTOR_WAVE_STYLE = {
-  anticipation: 0,
-  travel: 2.35,
-  easeX1: 0.24,
-  easeY1: 0.74,
-  easeX2: 0.36,
-  easeY2: 1,
-  rimFade: 2.4,
-  hairlineFade: 2.5,
-  particleLife: 2.1,
-  amplitude: 40,
-  lensWidth: 165,
-  swell: 26,
-  aberration: 0.95,
-  blur: 18,
-  rimWidth: 20,
-  rimStrength: 1.0,
-  rimPulse: 0.75,
-  particleCount: 72,
-} as const;
 
 export const CableInspector: React.FC<CableInspectorProps> = ({
   anchorRef,
@@ -430,7 +409,7 @@ export const CableInspector: React.FC<CableInspectorProps> = ({
         type="horizontal"
         palette="colorful"
         cornerRadius={16}
-        waveStyle={INSPECTOR_WAVE_STYLE}
+        waveStyle={CARD_OPEN_WAVE_STYLE}
         prewarm={false}
         reducedMotion="system"
         style={{

@@ -40,6 +40,12 @@
     padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
 
+  .hub-picker--mobile .hub-picker__wave-inner {
+    max-height: none;
+    flex: 1;
+    height: 100%;
+  }
+
   .hub-picker--mobile .hub-picker__list {
     max-height: none;
     flex: 1;

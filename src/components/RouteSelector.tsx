@@ -1,4 +1,5 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '../lib/animation';
 import { useAtlasStore } from '../state/useAtlasStore';
 import { HubPicker } from './HubPicker';
 import { Icon } from './ui/Icon';
@@ -13,6 +14,40 @@ export const RouteSelector: React.FC = () => {
 
   const originBtnRef = useRef<HTMLButtonElement>(null);
   const destBtnRef = useRef<HTMLButtonElement>(null);
+
+  const [renderedMode, setRenderedMode] = useState<'origin' | 'dest' | null>(pickerOpen);
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (pickerOpen) {
+      setIsClosing(false);
+      setRenderedMode(pickerOpen);
+      return;
+    }
+    if (!renderedMode) return;
+    if (prefersReducedMotion()) {
+      setRenderedMode(null);
+      setIsClosing(false);
+      return;
+    }
+    setIsClosing(true);
+    closeTimerRef.current = setTimeout(() => {
+      setRenderedMode(null);
+      setIsClosing(false);
+      closeTimerRef.current = null;
+    }, 210);
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [pickerOpen, renderedMode]);
 
   const endpointMap = dataset?.endpointById ?? dataset?.hubById;
   const origin = endpointMap?.get(originId);
@@ -58,10 +93,11 @@ export const RouteSelector: React.FC = () => {
         </button>
       </div>
 
-      {pickerOpen && (
+      {renderedMode && (
         <HubPicker
-          mode={pickerOpen}
-          triggerRef={pickerOpen === 'origin' ? originBtnRef : destBtnRef}
+          mode={renderedMode}
+          isClosing={isClosing}
+          triggerRef={renderedMode === 'origin' ? originBtnRef : destBtnRef}
         />
       )}
     </div>

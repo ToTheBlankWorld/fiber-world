@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { DistortionWave, type DistortionWaveHandle } from 'distortion-waves';
+import { CARD_OPEN_WAVE_STYLE, prefersReducedMotion } from '../lib/animation';
 import { ROUTE_PRESETS } from '../lib/constants';
 import { normalizeSearchText } from '../lib/format';
 import { useAtlasStore } from '../state/useAtlasStore';
@@ -9,6 +11,7 @@ import { Icon } from './ui/Icon';
 
 interface HubPickerProps {
   mode: 'origin' | 'dest';
+  isClosing?: boolean;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
@@ -46,7 +49,7 @@ function rankHubs(hubs: Hub[], stations: Hub[], query: string): Hub[] {
   return scored.slice(0, 60).map((s) => s.hub);
 }
 
-export const HubPicker: React.FC<HubPickerProps> = ({ mode, triggerRef }) => {
+export const HubPicker: React.FC<HubPickerProps> = ({ mode, isClosing = false, triggerRef }) => {
   const dataset = useAtlasStore((s) => s.dataset);
   const originId = useAtlasStore((s) => s.originId);
   const destId = useAtlasStore((s) => s.destId);
@@ -59,6 +62,10 @@ export const HubPicker: React.FC<HubPickerProps> = ({ mode, triggerRef }) => {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const waveRef = useRef<DistortionWaveHandle>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const waveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPlayedKeyRef = useRef<string>('');
   const listboxId = useId();
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
@@ -75,9 +82,56 @@ export const HubPicker: React.FC<HubPickerProps> = ({ mode, triggerRef }) => {
   }, [query, mode]);
 
   useEffect(() => {
+    if (isClosing) return;
     const id = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(id);
-  }, [mode]);
+  }, [mode, isClosing]);
+
+  // Center the currently selected hub in the faded list when opening
+  useEffect(() => {
+    if (isClosing || query) return;
+    const id = requestAnimationFrame(() => {
+      const selectedEl = listRef.current?.querySelector('.hub-picker__option.is-selected') as HTMLElement | null;
+      selectedEl?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [mode, isClosing, query]);
+
+  // Play the Distortion Wave sweeping downward from the clicked origin/dest pill
+  useEffect(() => {
+    if (waveTimerRef.current) {
+      clearTimeout(waveTimerRef.current);
+      waveTimerRef.current = null;
+    }
+    if (isClosing) {
+      waveRef.current?.reset();
+      lastPlayedKeyRef.current = '';
+      return;
+    }
+    if (prefersReducedMotion()) return;
+    const playKey = mode;
+    if (lastPlayedKeyRef.current === playKey) return;
+
+    const srcX = mode === 'origin' ? 40 : 230;
+    const focusX = mode === 'origin' ? 105 : 295;
+    waveTimerRef.current = setTimeout(() => {
+      waveTimerRef.current = null;
+      const handle = waveRef.current;
+      if (!handle) return;
+      lastPlayedKeyRef.current = playKey;
+      handle.play({
+        source: { x: srcX, y: -12, w: 130, h: 24 },
+        focus: { x: focusX, y: 0 },
+      });
+    }, 2);
+
+    return () => {
+      if (waveTimerRef.current) {
+        clearTimeout(waveTimerRef.current);
+        waveTimerRef.current = null;
+      }
+    };
+  }, [mode, isClosing]);
 
   const closeAndRestoreFocus = useCallback(() => {
     setPickerOpen(null);
@@ -145,8 +199,8 @@ export const HubPicker: React.FC<HubPickerProps> = ({ mode, triggerRef }) => {
 
   const placeholder =
     mode === 'origin'
-      ? 'Search origin — city, country, station, IXP'
-      : 'Search destination — city, country, station, IXP';
+      ? 'Search origin — city, country, IXP'
+      : 'Search destination — city, country, IXP';
 
   const activeOptionId =
     filteredHubs[activeIndex] ? `${listboxId}-opt-${filteredHubs[activeIndex].id}` : undefined;
@@ -154,112 +208,136 @@ export const HubPicker: React.FC<HubPickerProps> = ({ mode, triggerRef }) => {
   return (
     <div
       ref={panelRef}
-      className={`hub-picker ui-surface-card ${isMobile ? 'hub-picker--mobile' : ''}`}
+      className={`hub-picker ${mode === 'origin' ? 'hub-picker--origin' : 'hub-picker--dest'} ${
+        isMobile ? 'hub-picker--mobile' : ''
+      } ${isClosing ? 'is-closing' : ''}`}
       role="dialog"
       aria-modal={isMobile ? 'true' : undefined}
       aria-label={mode === 'origin' ? 'Select origin hub' : 'Select destination hub'}
+      aria-hidden={isClosing || undefined}
       onKeyDown={handleKeyDown}
     >
-      <div className="hub-picker__search-row">
-        <Icon name="search" size={16} className="hub-picker__search-icon" />
-        <input
-          ref={inputRef}
-          type="text"
-          className="hub-picker__input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={placeholder}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listboxId}
-          aria-activedescendant={activeOptionId}
-          aria-autocomplete="list"
-          aria-label={
-            mode === 'origin' ? 'Origin hub suggestions' : 'Destination hub suggestions'
-          }
-        />
-        {isMobile ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            iconOnly
-            aria-label="Close hub picker"
-            onClick={closeAndRestoreFocus}
-          >
-            <Icon name="close" size={16} />
-          </Button>
-        ) : (
-          <Badge variant="kbd">Esc</Badge>
-        )}
-      </div>
-
-      <div className="hub-picker__presets" aria-label="Quick route presets">
-        {ROUTE_PRESETS.map((preset) => {
-          const isCurrent = originId === preset.from && destId === preset.to;
-          return (
-            <button
-              key={preset.label}
-              type="button"
-              className={`hub-picker__preset ${isCurrent ? 'is-active' : ''}`}
-              onClick={() => {
-                setEndpoints(preset.from, preset.to);
-                requestAnimationFrame(() => triggerRef.current?.focus());
-              }}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {sameHubError && (
-        <div className="hub-picker__notice" role="alert">
-          Choose a different hub
-        </div>
-      )}
-
-      {filteredHubs.length === 0 ? (
-        <div className="hub-picker__empty">
-          <p className="hub-picker__empty-title">No matching hubs</p>
-          <p className="hub-picker__empty-sub">Try a city, country, IATA code, or IXP</p>
-        </div>
-      ) : (
-        <ul
-          id={listboxId}
-          role="listbox"
-          className="hub-picker__list thin-scroll"
-          aria-label={
-            mode === 'origin' ? 'Origin hub suggestions' : 'Destination hub suggestions'
-          }
-        >
-          {filteredHubs.map((hub, idx) => {
-            const isSelected = hub.id === selectedId;
-            const isFocused = idx === activeIndex;
-            return (
-              <li
-                key={hub.id}
-                id={`${listboxId}-opt-${hub.id}`}
-                role="option"
-                aria-selected={isSelected}
-                className={`hub-picker__option ${isSelected ? 'is-selected' : ''} ${
-                  isFocused ? 'is-focused' : ''
-                }`}
-                onMouseEnter={() => setActiveIndex(idx)}
-                onClick={() => handleSelectHub(hub)}
+      <DistortionWave
+        ref={waveRef}
+        type="vertical"
+        palette="colorful"
+        cornerRadius={isMobile ? 0 : 20}
+        waveStyle={CARD_OPEN_WAVE_STYLE}
+        prewarm={false}
+        reducedMotion="system"
+        style={{
+          width: '100%',
+          flex: 1,
+          minHeight: 0,
+          borderRadius: isMobile ? 0 : 20,
+          overflow: 'hidden',
+          background: '#0F1116',
+        }}
+      >
+        <div className="hub-picker__wave-inner">
+          <div className="hub-picker__search-row">
+            <Icon name="search" size={16} className="hub-picker__search-icon" />
+            <input
+              ref={inputRef}
+              type="text"
+              className="hub-picker__input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={placeholder}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listboxId}
+              aria-activedescendant={activeOptionId}
+              aria-autocomplete="list"
+              aria-label={
+                mode === 'origin' ? 'Origin hub suggestions' : 'Destination hub suggestions'
+              }
+            />
+            {isMobile ? (
+              <Button
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label="Close hub picker"
+                onClick={closeAndRestoreFocus}
               >
-                <div className="hub-picker__option-left">
-                  <span className="ui-code-chip">{hub.code}</span>
-                  <span className="hub-picker__city">{hub.name}</span>
-                </div>
-                <div className="hub-picker__option-right">
-                  <span>{hub.ixp || hub.country}</span>
-                  {isSelected && <Icon name="check" size={14} className="hub-picker__check" />}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                <Icon name="close" size={16} />
+              </Button>
+            ) : (
+              <Badge variant="kbd">Esc</Badge>
+            )}
+          </div>
+
+          <div className="hub-picker__presets" aria-label="Quick route presets">
+            {ROUTE_PRESETS.map((preset) => {
+              const isCurrent = originId === preset.from && destId === preset.to;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className={`hub-picker__preset ${isCurrent ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setEndpoints(preset.from, preset.to);
+                    requestAnimationFrame(() => triggerRef.current?.focus());
+                  }}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {sameHubError && (
+            <div className="hub-picker__notice" role="alert">
+              Choose a different hub
+            </div>
+          )}
+
+          {filteredHubs.length === 0 ? (
+            <div className="hub-picker__empty">
+              <p className="hub-picker__empty-title">No matching hubs</p>
+              <p className="hub-picker__empty-sub">Try a city, country, IATA code, or IXP</p>
+            </div>
+          ) : (
+            <ul
+              ref={listRef}
+              id={listboxId}
+              role="listbox"
+              className="hub-picker__list"
+              aria-label={
+                mode === 'origin' ? 'Origin hub suggestions' : 'Destination hub suggestions'
+              }
+            >
+              {filteredHubs.map((hub, idx) => {
+                const isSelected = hub.id === selectedId;
+                const isFocused = idx === activeIndex;
+                return (
+                  <li
+                    key={hub.id}
+                    id={`${listboxId}-opt-${hub.id}`}
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`hub-picker__option ${isSelected ? 'is-selected' : ''} ${
+                      isFocused ? 'is-focused' : ''
+                    }`}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => handleSelectHub(hub)}
+                  >
+                    <div className="hub-picker__option-left">
+                      <span className="ui-code-chip">{hub.code}</span>
+                      <span className="hub-picker__city">{hub.name}</span>
+                    </div>
+                    <div className="hub-picker__option-right">
+                      <span>{hub.ixp || hub.country}</span>
+                      {isSelected && <Icon name="check" size={14} className="hub-picker__check" />}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </DistortionWave>
     </div>
   );
 };
