@@ -285,6 +285,16 @@
 }
 
 /* Destination Callout */
+.dest-callout-leader {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: var(--z-anchors);
+  transition: opacity var(--dur-base) ease;
+}
+
 .dest-callout {
   position: fixed;
   top: 0;
