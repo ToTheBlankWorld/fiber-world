@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🌐 Open Fiber Atlas (`fiber-world`)
+# 🛰️ Open Fiber Atlas (`fiber-world`)
 
 **Interactive 3D WebGL global submarine & terrestrial optical fiber backbone explorer and real-time latency simulator**
 
@@ -16,6 +16,8 @@
 ---
 
 ## ✨ Overview
+
+**Live at:** [https://gfiber.cc.cd](https://gfiber.cc.cd)
 
 **Open Fiber Atlas** renders **714 real subsea submarine cables** (from the TeleGeography Submarine Cable Map), **18 terrestrial fiber trunks**, **1,929 landing stations**, and **40 major IXP hubs** on a custom 3D WebGL globe. Click any fiber route or endpoint to trace physical light-speed propagation, inspect real cable ownership and landing geography, or sever links and trigger regional corridor outages with instant live Dijkstra rerouting.
 
