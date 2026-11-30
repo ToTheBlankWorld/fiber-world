@@ -15,5 +15,9 @@ playwright-report/
 .playwright-mcp/
 blob-report/
 
+# Cloudflare / Wrangler local state
+.wrangler/
+.wrangler-dryrun/
+
 # Root ad-hoc capture PNGs
 /gob-*.png
