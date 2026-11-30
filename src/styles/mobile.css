@@ -1,0 +1,231 @@
+@media (max-width: 900px) {
+  .wordmark,
+  .dest-callout,
+  .telemetry-panel,
+  .network-dock {
+    display: none;
+  }
+
+  .route-selector-wrap {
+    top: var(--hud-margin-mobile);
+    left: var(--hud-margin-mobile);
+    right: var(--hud-margin-mobile);
+  }
+
+  .route-pill {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .route-pill__endpoint {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .route-pill__city {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Full-screen mobile hub picker */
+  .hub-picker--mobile {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+    z-index: var(--z-popover);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .hub-picker--mobile .hub-picker__list {
+    max-height: none;
+    flex: 1;
+  }
+
+  .hub-picker--mobile .hub-picker__option {
+    min-height: 46px;
+  }
+
+  /* Camera controls docked above bottom sheet */
+  .camera-controls {
+    left: auto;
+    right: var(--hud-margin-mobile);
+    bottom: calc(var(--sheet-height, 152px) + 12px);
+    transform: none;
+    transition: bottom var(--dur-slow) var(--ease-reveal);
+  }
+
+  /* Mobile Bottom Sheet */
+  .mobile-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    height: 152px;
+    max-height: min(62vh, 560px);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--surface-card);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-top: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
+    padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+    transition: height var(--dur-slow) var(--ease-reveal);
+    overflow: hidden;
+  }
+
+  .mobile-sheet.is-expanded {
+    height: min(62vh, 560px);
+  }
+
+  .mobile-sheet.is-dragging {
+    transition: none;
+  }
+
+  .mobile-sheet__handle-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 10px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .mobile-sheet__handle {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: rgba(238, 241, 246, 0.24);
+  }
+
+  .mobile-sheet__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mobile-sheet__ms-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .mobile-sheet__ms {
+    font-size: var(--text-xl);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--white);
+  }
+
+  .mobile-sheet__ms--isolated {
+    font-size: 24px;
+  }
+
+  .mobile-sheet__unit {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .mobile-sheet__meta {
+    margin: 4px 0 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .mobile-sheet__toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mobile-sheet__chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mobile-sheet__tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .mobile-sheet__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+  }
+
+  .mobile-sheet__tab.is-active {
+    background: var(--surface-interactive);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .mobile-sheet__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mobile-sheet .traceroute__list {
+    max-height: 200px;
+  }
+
+  .mobile-sheet .scenario-menu__list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Mobile cable inspector modal sheet */
+  .cable-inspector-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-popover);
+    background: rgba(10, 11, 13, 0.65);
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .cable-inspector--mobile {
+    position: relative;
+    width: 100%;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    padding: 0 0 max(16px, env(safe-area-inset-bottom));
+    transform: none !important;
+    animation: mobileSheetSlideUp 280ms var(--ease-reveal) both;
+  }
+
+  @keyframes mobileSheetSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

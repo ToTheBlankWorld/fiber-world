@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Test & automation artifacts
+test-results/
+playwright-report/
+.playwright-mcp/
+blob-report/
+
+# Root ad-hoc capture PNGs
+/gob-*.png

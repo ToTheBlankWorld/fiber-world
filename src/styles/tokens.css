@@ -1,0 +1,98 @@
+:root {
+  /* Core palette */
+  --bg-canvas: #0A0B0D;
+  --surface-900: #0E1014;
+  --surface-850: #101217;
+  --surface-800: #161920;
+  --surface-750: #20242D;
+  --border-strong: #363C48;
+
+  --text-primary: #EEF1F6;
+  --text-muted: #8E95A2;
+
+  --blue-600: #3C93FF;
+  --blue-400: #52B2FF;
+  --blue-300: #74CEFF;
+
+  --red-500: #FF4260;
+  --red-600: #D9304E;
+
+  --white: #FFFFFF;
+
+  /* Derived color-mix surfaces */
+  --surface-interactive: color-mix(in srgb, #FFFFFF 7%, #0E1014);
+  --surface-interactive-hover: color-mix(in srgb, #FFFFFF 13%, #0E1014);
+  --surface-reroute: color-mix(in srgb, #52B2FF 14%, #0E1014);
+  --surface-fault: color-mix(in srgb, #FF4260 14%, #0E1014);
+  --surface-glass: color-mix(in srgb, #EEF1F6 4%, #0E1014);
+  --surface-card: color-mix(in srgb, #0E1014 86%, transparent);
+
+  --tint-subtle: rgba(255, 255, 255, 0.04);
+  --tint-soft: rgba(255, 255, 255, 0.06);
+  --tint-hover: rgba(255, 255, 255, 0.08);
+
+  --border-subtle: rgba(238, 241, 246, 0.07);
+  --border-hairline: rgba(238, 241, 246, 0.10);
+  --border-divider: rgba(255, 255, 255, 0.08);
+  --border-blue: rgba(82, 178, 255, 0.34);
+  --border-red: rgba(255, 66, 96, 0.36);
+
+  /* Typography */
+  --font-sans: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-md: 18px;
+  --text-lg: 24px;
+  --text-xl: 32px;
+  --text-hero: 48px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --hud-margin: 24px;
+  --hud-margin-mobile: 16px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 24px 80px rgba(0, 0, 0, 0.55);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 320ms;
+  --dur-camera: 900ms;
+  --dur-intro: 1600ms;
+
+  --ease-reveal: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-pulse: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Layers */
+  --z-canvas: 0;
+  --z-anchors: 10;
+  --z-hud: 20;
+  --z-popover: 30;
+  --z-overlay: 40;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-muted: #B2B9C6;
+    --border-subtle: rgba(238, 241, 246, 0.18);
+    --border-hairline: rgba(238, 241, 246, 0.24);
+    --border-divider: rgba(255, 255, 255, 0.18);
+  }
+}
