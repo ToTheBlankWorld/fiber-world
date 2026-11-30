@@ -8,6 +8,26 @@ function cubicBezierEase(t: number): number {
   return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3.2);
 }
 
+/**
+ * Computes altitude- and FOV-compensated OrbitControls rotation and zoom speeds
+ * so mouse drag keeps consistent surface-level responsiveness at high zoom
+ * while preserving snappy full-globe rotation when zoomed out.
+ */
+export function computeOrbitSensitivity(
+  dist: number,
+  fovDeg: number,
+): { rotateSpeed: number; zoomSpeed: number } {
+  const altitude = Math.max(0.08, dist - 1.0);
+  const halfFovRad = THREE.MathUtils.degToRad(fovDeg * 0.5);
+  const exactGrabSpeed = (altitude * Math.tan(halfFovRad)) / Math.PI;
+  const tClose = Math.min(1, altitude / 1.68);
+  const multiplier = 1.9 + 1.16 * tClose;
+  return {
+    rotateSpeed: Math.max(0.038, Math.min(0.75, exactGrabSpeed * multiplier)),
+    zoomSpeed: 0.38 + 0.42 * tClose,
+  };
+}
+
 export class CameraRig {
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
@@ -39,8 +59,9 @@ export class CameraRig {
     this.controls.dampingFactor = 0.06;
     this.controls.minDistance = 1.16;
     this.controls.maxDistance = 9.0;
-    this.controls.rotateSpeed = 0.5;
-    this.controls.zoomSpeed = 0.8;
+    const initialSens = computeOrbitSensitivity(this.baseTargetDist, this.camera.fov);
+    this.controls.rotateSpeed = initialSens.rotateSpeed;
+    this.controls.zoomSpeed = initialSens.zoomSpeed;
     this.controls.minPolarAngle = 0.22;
     this.controls.maxPolarAngle = Math.PI - 0.22;
 
@@ -234,6 +255,10 @@ export class CameraRig {
       this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
     }
+
+    const sens = computeOrbitSensitivity(dist, this.camera.fov);
+    this.controls.rotateSpeed = sens.rotateSpeed;
+    this.controls.zoomSpeed = sens.zoomSpeed;
 
     // Subtle oblique tilt toward the northern horizon so close-ups feel flatter and deeply 3D
     if (smoothZoom > 0.001) {
