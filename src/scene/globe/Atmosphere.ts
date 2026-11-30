@@ -8,16 +8,16 @@ export class AtmosphereLayer {
   private materials: THREE.ShaderMaterial[] = [];
 
   constructor() {
-    // 1. Razor-sharp FrontSide Fresnel limb hugging ONLY the outer 2-3px silhouette (no inward Arctic washout)
+    // 1. Soft feathered FrontSide Fresnel limb bleeding gently inward onto upper edge
     const frontGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.0008, 128, 96);
     const frontMat = new THREE.ShaderMaterial({
       vertexShader: atmosphereVertexShader,
       fragmentShader: atmosphereFragmentShader,
       uniforms: {
-        uColor: { value: new THREE.Color('#3C93FF') },
-        uHighlightColor: { value: new THREE.Color('#B8E8FF') },
-        uPower: { value: 18.0 },
-        uIntensity: { value: 1.9 },
+        uColor: { value: new THREE.Color('#429EFF') },
+        uHighlightColor: { value: new THREE.Color('#D6F0FF') },
+        uPower: { value: 9.5 },
+        uIntensity: { value: 0.95 },
         uIntroAlpha: { value: 1.0 },
         uTopBoost: { value: 1.0 },
         uMode: { value: 0 },
@@ -31,17 +31,17 @@ export class AtmosphereLayer {
     const frontMesh = new THREE.Mesh(frontGeo, frontMat);
     frontMesh.renderOrder = 4;
 
-    // 2. Crisp BackSide cyan-white horizon core hugging the globe edge
-    const innerRadius = GLOBE_RADIUS * 1.0085;
+    // 2. Silky cyan-white feathered horizon core hugging the globe edge
+    const innerRadius = GLOBE_RADIUS * 1.011;
     const innerGeo = new THREE.SphereGeometry(innerRadius, 128, 96);
     const innerMat = new THREE.ShaderMaterial({
       vertexShader: atmosphereVertexShader,
       fragmentShader: atmosphereFragmentShader,
       uniforms: {
-        uColor: { value: new THREE.Color('#4BA8FF') },
-        uHighlightColor: { value: new THREE.Color('#FFFFFF') },
-        uPower: { value: 5.4 },
-        uIntensity: { value: 2.65 },
+        uColor: { value: new THREE.Color('#3C96FF') },
+        uHighlightColor: { value: new THREE.Color('#E6F6FF') },
+        uPower: { value: 4.4 },
+        uIntensity: { value: 1.45 },
         uIntroAlpha: { value: 1.0 },
         uTopBoost: { value: 1.0 },
         uMode: { value: 1 },
@@ -55,17 +55,17 @@ export class AtmosphereLayer {
     const innerMesh = new THREE.Mesh(innerGeo, innerMat);
     innerMesh.renderOrder = 4;
 
-    // 3. Tall sapphire crown aurora plume rising cleanly above 12 o'clock
-    const outerRadius = GLOBE_RADIUS * 1.19;
+    // 3. Focused sapphire zenith aurora mist centered cleanly above 12 o'clock
+    const outerRadius = GLOBE_RADIUS * 1.155;
     const outerGeo = new THREE.SphereGeometry(outerRadius, 96, 64);
     const outerMat = new THREE.ShaderMaterial({
       vertexShader: atmosphereVertexShader,
       fragmentShader: atmosphereFragmentShader,
       uniforms: {
-        uColor: { value: new THREE.Color('#247BFF') },
-        uHighlightColor: { value: new THREE.Color('#6CC4FF') },
-        uPower: { value: 4.5 },
-        uIntensity: { value: 0.78 },
+        uColor: { value: new THREE.Color('#2578F5') },
+        uHighlightColor: { value: new THREE.Color('#64BEFF') },
+        uPower: { value: 4.8 },
+        uIntensity: { value: 0.62 },
         uIntroAlpha: { value: 1.0 },
         uTopBoost: { value: 1.0 },
         uMode: { value: 2 },

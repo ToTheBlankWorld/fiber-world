@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { geoEquirectangular, geoPath } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Cable, CableKind, Graph, GraphEdge, GraphNode, Hub, Scenario } from '../src/types/atlas';
@@ -212,27 +213,51 @@ function fbm(x: number, y: number): number {
   return v;
 }
 
-function rasterizeRingScanline(
-  rings: number[][][],
+function rasterizeGeoEvenOdd(
+  geo: any,
   width: number,
   height: number,
   mask: Uint8Array,
   value: number,
 ): void {
+  const proj = geoEquirectangular().fitExtent(
+    [
+      [0, 0],
+      [width, height],
+    ],
+    { type: 'Sphere' },
+  );
+  const rings: [number, number][][] = [];
+  let cur: [number, number][] = [];
+  const ctx = {
+    beginPath() {},
+    moveTo(x: number, y: number) {
+      if (cur.length >= 3) rings.push(cur);
+      cur = [[x, y]];
+    },
+    lineTo(x: number, y: number) {
+      cur.push([x, y]);
+    },
+    closePath() {
+      if (cur.length >= 3) rings.push(cur);
+      cur = [];
+    },
+  };
+  geoPath(proj, ctx as any)(geo);
+  if (cur.length >= 3) rings.push(cur);
+
   const nodes: number[] = [];
   for (let y = 0; y < height; y++) {
-    const lat = 90 - ((y + 0.5) / height) * 180;
+    const py = y + 0.5;
     nodes.length = 0;
     for (const ring of rings) {
-      if (ring.length < 3) continue;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const x1 = ring[i][0];
         const y1 = ring[i][1];
         const x2 = ring[j][0];
         const y2 = ring[j][1];
-        if (Math.abs(x2 - x1) > 180) continue;
-        if ((y1 < lat && y2 >= lat) || (y2 < lat && y1 >= lat)) {
-          nodes.push(x1 + ((lat - y1) / (y2 - y1)) * (x2 - x1));
+        if ((y1 < py && y2 >= py) || (y2 < py && y1 >= py)) {
+          nodes.push(x1 + ((py - y1) / (y2 - y1)) * (x2 - x1));
         }
       }
     }
@@ -240,8 +265,8 @@ function rasterizeRingScanline(
     nodes.sort((a, b) => a - b);
     const rowOffset = y * width;
     for (let i = 0; i < nodes.length - 1; i += 2) {
-      const xStart = Math.max(0, Math.floor(((nodes[i] + 180) / 360) * width));
-      const xEnd = Math.min(width - 1, Math.ceil(((nodes[i + 1] + 180) / 360) * width));
+      const xStart = Math.max(0, Math.floor(nodes[i]));
+      const xEnd = Math.min(width - 1, Math.ceil(nodes[i + 1]));
       for (let x = xStart; x <= xEnd; x++) {
         mask[rowOffset + x] = value;
       }
@@ -323,31 +348,11 @@ function buildEarthAssets(forceTexture: boolean): void {
     const H = 2048;
     const landMask = new Uint8Array(W * H);
 
-    const collectPolygons = (geom: any): number[][][][] => {
-      if (!geom) return [];
-      if (geom.type === 'FeatureCollection') return geom.features.flatMap((f: any) => collectPolygons(f));
-      if (geom.type === 'Feature') return collectPolygons(geom.geometry);
-      if (geom.type === 'Polygon') return [geom.coordinates];
-      if (geom.type === 'MultiPolygon') return geom.coordinates;
-      return [];
-    };
-
-    for (const poly of collectPolygons(landGeo)) {
-      if (poly.length > 0) {
-        rasterizeRingScanline([poly[0]], W, H, landMask, 1);
-        for (let h = 1; h < poly.length; h++) {
-          rasterizeRingScanline([poly[h]], W, H, landMask, 0);
-        }
-      }
-    }
+    rasterizeGeoEvenOdd(landGeo, W, H, landMask, 1);
 
     if (fs.existsSync(lakesCachePath)) {
       const lakesGeo = JSON.parse(fs.readFileSync(lakesCachePath, 'utf8'));
-      for (const poly of collectPolygons(lakesGeo)) {
-        if (poly.length > 0) {
-          rasterizeRingScanline([poly[0]], W, H, landMask, 0);
-        }
-      }
+      rasterizeGeoEvenOdd(lakesGeo, W, H, landMask, 0);
     }
 
     const rgba = new Uint8Array(W * H * 4);

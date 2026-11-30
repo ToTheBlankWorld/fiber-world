@@ -1,15 +1,17 @@
 export const globeVertexShader = /* glsl */ `
   varying vec2 vUv;
-  varying vec3 vNormalWorld;
-  varying vec3 vViewDir;
-  varying vec3 vViewNormal;
+  varying float vShade;
 
   void main() {
     vUv = uv;
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vNormalWorld = normalize(mat3(modelMatrix) * normal);
-    vViewDir = normalize(cameraPosition - worldPos.xyz);
-    vViewNormal = normalize(normalMatrix * normal);
+    vec3 nWorld = normalize(mat3(modelMatrix) * normal);
+    vec3 vDir = normalize(cameraPosition - worldPos.xyz);
+    vec3 nView = normalize(normalMatrix * normal);
+    float ndv = clamp(dot(nWorld, vDir), 0.0, 1.0);
+    float topBias = clamp(nView.y * 0.5 + 0.5, 0.0, 1.0);
+    // Soft studio shading computed per vertex (256x256 mesh) for zero per-fragment overhead
+    vShade = mix(0.84, 1.06, clamp(ndv * 0.62 + topBias * 0.38, 0.0, 1.0));
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
 `;
@@ -20,18 +22,11 @@ export const globeFragmentShader = /* glsl */ `
   uniform vec3 uTint;
 
   varying vec2 vUv;
-  varying vec3 vNormalWorld;
-  varying vec3 vViewDir;
-  varying vec3 vViewNormal;
+  varying float vShade;
 
   void main() {
     vec3 base = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : vec3(0.055, 0.063, 0.086);
-    float ndv = clamp(dot(normalize(vNormalWorld), normalize(vViewDir)), 0.0, 1.0);
-    float topBias = clamp(vViewNormal.y * 0.5 + 0.5, 0.0, 1.0);
-    // Soft studio shading so upper/front continents keep a crisp matte slate-grey tone
-    // while tapering gently darker toward the lower horizon
-    float shade = mix(0.84, 1.06, clamp(ndv * 0.62 + topBias * 0.38, 0.0, 1.0));
-    gl_FragColor = vec4(base * shade * uTint, 1.0);
+    gl_FragColor = vec4(base * vShade * uTint, 1.0);
   }
 `;
 
@@ -65,37 +60,37 @@ export const atmosphereFragmentShader = /* glsl */ `
 
   void main() {
     float ndv = dot(normalize(vNormalWorld), normalize(vViewDir));
-    // Screen-space top factor: razor-sharp bright crown at top, tapering smoothly down shoulders
+    // Screen-space top factor: bright soft crown at 12 o'clock, tapering cleanly down shoulders
     float topArc = smoothstep(-0.18, 0.98, vViewNormal.y);
-    float topWeight = mix(1.0, pow(topArc, 2.2) * 1.15 + 0.02, uTopBoost);
-    float crownHot = pow(smoothstep(0.45, 1.0, vViewNormal.y), 2.2);
+    float topWeight = mix(1.0, pow(topArc, 1.95) * 1.05 + 0.06, uTopBoost);
+    float crownHot = pow(smoothstep(0.38, 1.0, vViewNormal.y), 2.1);
 
     float alpha = 0.0;
     vec3 col = uColor;
 
     if (uMode < 0.5) {
-      // Mode 0: Razor-tight FrontSide Fresnel limb hugging ONLY the outer 2px silhouette
+      // Mode 0: Soft feathered FrontSide Fresnel limb hugging the outer edge & bleeding gently inward
       float fresnel = pow(clamp(1.0 - max(0.0, ndv), 0.0, 1.0), uPower);
-      col = mix(uColor, uHighlightColor, crownHot * 0.85 * fresnel);
+      col = mix(uColor, uHighlightColor, crownHot * 0.72 * fresnel);
       alpha = fresnel * uIntensity * topWeight;
     } else if (uMode < 1.5) {
-      // Mode 1: Crisp bright cyan-white horizon arc hugging the sphere edge
+      // Mode 1: Silky cyan-white feathered horizon arc (no harsh solid strip)
       float limb = clamp(1.0 + ndv, 0.0, 1.0);
-      float outerFade = smoothstep(0.0, 0.16, -ndv);
+      float outerFade = smoothstep(0.0, 0.14, -ndv);
       float glow = pow(limb, uPower) * outerFade;
-      float shoulderArc = pow(smoothstep(-0.12, 0.96, vViewNormal.y), 2.1);
-      col = mix(uColor, uHighlightColor, pow(smoothstep(0.35, 1.0, vViewNormal.y), 1.8));
-      alpha = glow * uIntensity * (0.04 + shoulderArc * 1.15);
+      float shoulderArc = pow(smoothstep(-0.10, 0.96, vViewNormal.y), 2.0);
+      col = mix(uColor, uHighlightColor, pow(smoothstep(0.32, 1.0, vViewNormal.y), 1.9) * 0.85);
+      alpha = glow * uIntensity * (0.05 + shoulderArc * 1.08);
     } else {
-      // Mode 2: Tall sapphire atmospheric plume rising high over the top crown (12 o'clock)
+      // Mode 2: Focused misty sapphire zenith plume centered above 12 o'clock, clean dark space on sides
       float limbNdv = -sqrt(max(0.0, 1.0 - uShellRatio * uShellRatio));
       float distOut = clamp(-ndv / max(0.001, -limbNdv), 0.0, 1.0);
-      float baseFalloff = pow(distOut, uPower) * smoothstep(0.0, 0.14, distOut);
-      float tallPlume = pow(distOut, 2.75) * smoothstep(0.0, 0.12, distOut);
-      float wideArc = pow(smoothstep(-0.05, 0.96, vViewNormal.y), 2.4);
-      float crownZenith = pow(smoothstep(0.32, 1.0, vViewNormal.y), 3.4);
-      float combined = baseFalloff * wideArc * 0.65 + tallPlume * crownZenith * 1.15;
-      col = mix(uColor, uHighlightColor, crownZenith * 0.52 * distOut);
+      float baseFalloff = pow(distOut, uPower) * smoothstep(0.0, 0.16, distOut);
+      float tallPlume = pow(distOut, 3.2) * smoothstep(0.0, 0.14, distOut);
+      float shoulderArc = pow(smoothstep(0.16, 0.96, vViewNormal.y), 2.6);
+      float crownZenith = pow(smoothstep(0.42, 1.0, vViewNormal.y), 2.8);
+      float combined = baseFalloff * shoulderArc * 0.18 + tallPlume * crownZenith * 0.95;
+      col = mix(uColor, uHighlightColor, crownZenith * 0.45 * distOut);
       alpha = combined * uIntensity;
     }
 
