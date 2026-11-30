@@ -369,15 +369,15 @@ function buildEarthAssets(forceTexture: boolean): void {
           8;
 
         const n = fbm((x / W) * 72, ny);
-        const oceanVar = (n - 0.5) * 3.2;
-        const oR = 13 + oceanVar;
-        const oG = 15 + oceanVar;
-        const oB = 19 + oceanVar * 1.15;
+        const oceanVar = (n - 0.5) * 2.4;
+        const oR = 14 + oceanVar;
+        const oG = 16 + oceanVar;
+        const oB = 22 + oceanVar * 1.1;
 
-        const relief = (n - 0.48) * 11.5 * latFactor;
-        const lR = 24 + relief;
-        const lG = 27 + relief;
-        const lB = 35 + relief * 1.1;
+        const relief = (n - 0.48) * 6.5 * latFactor;
+        const lR = 37 + relief;
+        const lG = 40 + relief;
+        const lB = 49 + relief * 1.08;
 
         const outIdx = idx * 4;
         rgba[outIdx] = Math.max(0, Math.min(255, Math.round(oR + (lR - oR) * coverage)));

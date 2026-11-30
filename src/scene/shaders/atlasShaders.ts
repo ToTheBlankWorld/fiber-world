@@ -1,3 +1,40 @@
+export const globeVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormalWorld;
+  varying vec3 vViewDir;
+  varying vec3 vViewNormal;
+
+  void main() {
+    vUv = uv;
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vNormalWorld = normalize(mat3(modelMatrix) * normal);
+    vViewDir = normalize(cameraPosition - worldPos.xyz);
+    vViewNormal = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+export const globeFragmentShader = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uHasMap;
+  uniform vec3 uTint;
+
+  varying vec2 vUv;
+  varying vec3 vNormalWorld;
+  varying vec3 vViewDir;
+  varying vec3 vViewNormal;
+
+  void main() {
+    vec3 base = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : vec3(0.055, 0.063, 0.086);
+    float ndv = clamp(dot(normalize(vNormalWorld), normalize(vViewDir)), 0.0, 1.0);
+    float topBias = clamp(vViewNormal.y * 0.5 + 0.5, 0.0, 1.0);
+    // Soft studio shading so upper/front continents keep a crisp matte slate-grey tone
+    // while tapering gently darker toward the lower horizon
+    float shade = mix(0.84, 1.06, clamp(ndv * 0.62 + topBias * 0.38, 0.0, 1.0));
+    gl_FragColor = vec4(base * shade * uTint, 1.0);
+  }
+`;
+
 export const atmosphereVertexShader = /* glsl */ `
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;

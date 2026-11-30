@@ -123,9 +123,9 @@ export class GlobeBorders {
       if (data.states && data.states.length > 0) {
         const stateGeo = buildLineSegmentsFromPolylines(data.states, GLOBE_RADIUS * 1.0005);
         const stateMat = new THREE.LineBasicMaterial({
-          color: 0x262d3a,
+          color: 0x333947,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.22,
           depthWrite: false,
         });
         const stateLines = new THREE.LineSegments(stateGeo, stateMat);
@@ -133,19 +133,19 @@ export class GlobeBorders {
         this.geometries.push(stateGeo);
         this.layerMats.push({
           mat: stateMat,
-          baseOpacity: 0.14,
+          baseOpacity: 0.22,
           zoomOpacity: 0.78,
-          baseColor: new THREE.Color(0x262d3a),
-          zoomColor: new THREE.Color(0x4b576d),
+          baseColor: new THREE.Color(0x333947),
+          zoomColor: new THREE.Color(0x525e74),
         });
         this.group.add(stateLines);
       }
 
       const borderGeo = buildLineSegmentsFromPolylines(data.borders, GLOBE_RADIUS * 1.0007);
       const borderMat = new THREE.LineBasicMaterial({
-        color: 0x2f3746,
+        color: 0x3e4656,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.56,
         depthWrite: false,
       });
       const borderLines = new THREE.LineSegments(borderGeo, borderMat);
@@ -153,9 +153,9 @@ export class GlobeBorders {
 
       const coastGeo = buildLineSegmentsFromPolylines(data.coastlines, GLOBE_RADIUS * 1.0009);
       const coastMat = new THREE.LineBasicMaterial({
-        color: 0x384152,
+        color: 0x475163,
         transparent: true,
-        opacity: 0.74,
+        opacity: 0.78,
         depthWrite: false,
       });
       const coastLines = new THREE.LineSegments(coastGeo, coastMat);
@@ -165,14 +165,14 @@ export class GlobeBorders {
       this.layerMats.push(
         {
           mat: borderMat,
-          baseOpacity: 0.48,
+          baseOpacity: 0.56,
           zoomOpacity: 0.92,
-          baseColor: new THREE.Color(0x2f3746),
-          zoomColor: new THREE.Color(0x56647d),
+          baseColor: new THREE.Color(0x3e4656),
+          zoomColor: new THREE.Color(0x5d6b84),
         },
         {
           mat: coastMat,
-          baseOpacity: 0.74,
+          baseOpacity: 0.78,
           zoomOpacity: 1.0,
           baseColor: new THREE.Color(0x384152),
           zoomColor: new THREE.Color(0x667590),
